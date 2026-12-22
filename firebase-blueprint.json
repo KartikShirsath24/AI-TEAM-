@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "User workspace configuration for AWE Command without PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dailyRevenueTarget": { "type": "number" },
+        "automationMode": { "type": "string", "enum": ["manual", "assisted", "autonomous"] },
+        "webhookUrl": { "type": "string", "maxLength": 500 },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyName", "dailyRevenueTarget", "automationMode", "webhookUrl", "seeded", "createdAt", "updatedAt"]
+    },
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Autonomous AI agent operating within the AWE workforce.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "department": { "type": "string", "enum": ["Supervisor", "Engineering", "Research", "Sales", "Media", "Design", "Marketing", "Operations"] },
+        "specialty": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "status": { "type": "string", "enum": ["active", "paused", "reviewing"] },
+        "modelProfile": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "efficiencyNote": { "type": "string", "maxLength": 300 },
+        "tasksCompleted": { "type": "integer" },
+        "revenueAttributed": { "type": "number" },
+        "systemPrompt": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "role", "department", "specialty", "status", "modelProfile", "efficiencyNote", "tasksCompleted", "revenueAttributed", "systemPrompt", "createdAt", "updatedAt"]
+    },
+    "SwarmMessage": {
+      "title": "SwarmMessage",
+      "description": "Direct or broadcast message exchanged between autonomous agents and operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromAgentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromAgentName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "toAgentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "toAgentName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "channel": { "type": "string", "enum": ["general", "civil-3d", "content-rewards", "sales-ops", "supervisor"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "messageType": { "type": "string", "enum": ["handoff", "directive", "audit", "alert", "result"] },
+        "status": { "type": "string", "enum": ["open", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fromAgentId", "fromAgentName", "toAgentId", "toAgentName", "channel", "content", "messageType", "status", "createdAt"]
+    },
+    "CrmLead": {
+      "title": "CrmLead",
+      "description": "B2B sales opportunity managed by outreach, negotiation, and execution agents.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "industry": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "serviceType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dealValue": { "type": "number" },
+        "stage": { "type": "string", "enum": ["researched", "contacted", "negotiating", "won", "lost"] },
+        "assignedAgentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "outreachDraft": { "type": "string", "maxLength": 2500 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyName", "contactName", "industry", "serviceType", "dealValue", "stage", "assignedAgentId", "outreachDraft", "notes", "createdAt", "updatedAt"]
+    },
+    "ContentCampaign": {
+      "title": "ContentCampaign",
+      "description": "Influencer clip reward and short-form content monetization campaign.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "platform": { "type": "string", "enum": ["YouTube Shorts", "TikTok", "Instagram Reels", "X Video", "Whop Rewards"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "cpmRate": { "type": "number" },
+        "views": { "type": "integer" },
+        "estimatedPayout": { "type": "number" },
+        "status": { "type": "string", "enum": ["researching", "editing", "submitted", "paying", "completed"] },
+        "hookScript": { "type": "string", "maxLength": 2500 },
+        "assignedAgentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "creatorName", "platform", "title", "cpmRate", "views", "estimatedPayout", "status", "hookScript", "assignedAgentId", "createdAt", "updatedAt"]
+    },
+    "RevenueEntry": {
+      "title": "RevenueEntry",
+      "description": "Immutable daily revenue ledger entry from closed deals or content reward payouts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["3D Civil Modeling", "Content Rewards", "Web & Automation", "Design Retainer", "Marketing Funnel"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "recordedDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "source", "category", "amount", "description", "relatedId", "recordedDate", "createdAt"]
+    },
+    "SupervisorAudit": {
+      "title": "SupervisorAudit",
+      "description": "Audit log recorded by the Sentinel supervisor agent.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "efficiencyRating": { "type": "string", "enum": ["optimal", "attention", "critical"] },
+        "alertsCount": { "type": "integer" },
+        "recommendations": { "type": "string", "maxLength": 1500 },
+        "dailyRevenueSnapshot": { "type": "number" },
+        "targetSnapshot": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "summary", "efficiencyRating", "alertsCount", "recommendations", "dailyRevenueSnapshot", "targetSnapshot", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProfile" },
+      "description": "Private workspace settings keyed by authenticated user ID (zero PII stored)."
+    },
+    "/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Autonomous AI agent roster scoped to ownerId."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SwarmMessage" },
+      "description": "Inter-agent communication messages scoped to ownerId."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/CrmLead" },
+      "description": "CRM leads and sales deals scoped to ownerId."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/ContentCampaign" },
+      "description": "Content reward clip campaigns scoped to ownerId."
+    },
+    "/revenue/{entryId}": {
+      "schema": { "$ref": "#/entities/RevenueEntry" },
+      "description": "Daily revenue ledger entries scoped to ownerId."
+    },
+    "/audits/{auditId}": {
+      "schema": { "$ref": "#/entities/SupervisorAudit" },
+      "description": "Sentinel supervisor audit entries scoped to ownerId."
+    }
+  }
+}

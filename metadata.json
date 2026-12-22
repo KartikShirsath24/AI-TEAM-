@@ -1,0 +1,6 @@
+{
+  "name": "AWE Command",
+  "description": "Autonomous AI agent workforce dashboard for AWE Company coordinating developers, marketing, design, video clipping, 3D civil engineering lead generation, CRM pipelines, and supervisor audits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

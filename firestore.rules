@@ -1,0 +1,324 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonNegativeNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isValidWebhook(url) {
+      return url is string && url.size() <= 500 && (url == '' || url.matches('^https://.*'));
+    }
+
+    function isValidWorkspaceProfile(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.companyName, 1, 80)
+        && isValidNonNegativeNumber(data.dailyRevenueTarget, 1000000)
+        && data.automationMode in ['manual', 'assisted', 'autonomous']
+        && isValidWebhook(data.webhookUrl)
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgentProfile(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.name, 1, 60)
+        && isValidString(data.role, 1, 80)
+        && data.department in ['Supervisor', 'Engineering', 'Research', 'Sales', 'Media', 'Design', 'Marketing', 'Operations']
+        && isValidString(data.specialty, 1, 240)
+        && data.status in ['active', 'paused', 'reviewing']
+        && isValidString(data.modelProfile, 1, 80)
+        && isValidString(data.efficiencyNote, 0, 300)
+        && data.tasksCompleted is int && data.tasksCompleted >= 0 && data.tasksCompleted <= 1000000
+        && isValidNonNegativeNumber(data.revenueAttributed, 100000000)
+        && isValidString(data.systemPrompt, 1, 1200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSwarmMessage(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.fromAgentId)
+        && isValidString(data.fromAgentName, 1, 60)
+        && isValidId(data.toAgentId)
+        && isValidString(data.toAgentName, 1, 60)
+        && data.channel in ['general', 'civil-3d', 'content-rewards', 'sales-ops', 'supervisor']
+        && isValidString(data.content, 1, 2000)
+        && data.messageType in ['handoff', 'directive', 'audit', 'alert', 'result']
+        && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCrmLead(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.companyName, 1, 120)
+        && isValidString(data.contactName, 1, 100)
+        && isValidString(data.industry, 1, 80)
+        && isValidString(data.serviceType, 1, 120)
+        && isValidNonNegativeNumber(data.dealValue, 10000000)
+        && data.stage in ['researched', 'contacted', 'negotiating', 'won', 'lost']
+        && isValidId(data.assignedAgentId)
+        && isValidString(data.outreachDraft, 0, 2500)
+        && isValidString(data.notes, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentCampaign(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.creatorName, 1, 100)
+        && data.platform in ['YouTube Shorts', 'TikTok', 'Instagram Reels', 'X Video', 'Whop Rewards']
+        && isValidString(data.title, 1, 140)
+        && isValidNonNegativeNumber(data.cpmRate, 500)
+        && data.views is int && data.views >= 0 && data.views <= 1000000000
+        && isValidNonNegativeNumber(data.estimatedPayout, 10000000)
+        && data.status in ['researching', 'editing', 'submitted', 'paying', 'completed']
+        && isValidString(data.hookScript, 0, 2500)
+        && isValidId(data.assignedAgentId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRevenueEntry(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.source, 1, 120)
+        && data.category in ['3D Civil Modeling', 'Content Rewards', 'Web & Automation', 'Design Retainer', 'Marketing Funnel']
+        && isValidNonNegativeNumber(data.amount, 10000000)
+        && isValidString(data.description, 1, 300)
+        && isValidString(data.relatedId, 0, 128)
+        && data.recordedDate is string && data.recordedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSupervisorAudit(data) {
+      return data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidString(data.summary, 1, 1500)
+        && data.efficiencyRating in ['optimal', 'attention', 'critical']
+        && data.alertsCount is int && data.alertsCount >= 0 && data.alertsCount <= 1000
+        && isValidString(data.recommendations, 0, 1500)
+        && isValidNonNegativeNumber(data.dailyRevenueSnapshot, 10000000)
+        && isValidNonNegativeNumber(data.targetSnapshot, 10000000)
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Workspace profile settings (owner-only, no PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && incoming().keys().hasAll(['ownerId', 'companyName', 'dailyRevenueTarget', 'automationMode', 'webhookUrl', 'seeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'companyName', 'dailyRevenueTarget', 'automationMode', 'webhookUrl', 'seeded', 'createdAt', 'updatedAt'])
+        && isValidWorkspaceProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidWorkspaceProfile(incoming())
+        && request.auth.uid == userId
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'dailyRevenueTarget', 'automationMode', 'webhookUrl', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Autonomous AI agents
+    match /agents/{agentId} {
+      allow get: if isValidId(agentId) && isOwnerResource();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(agentId)
+        && incoming().keys().hasAll(['ownerId', 'name', 'role', 'department', 'specialty', 'status', 'modelProfile', 'efficiencyNote', 'tasksCompleted', 'revenueAttributed', 'systemPrompt', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'role', 'department', 'specialty', 'status', 'modelProfile', 'efficiencyNote', 'tasksCompleted', 'revenueAttributed', 'systemPrompt', 'createdAt', 'updatedAt'])
+        && isValidAgentProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(agentId)
+        && isValidAgentProfile(incoming())
+        && isOwnerResource()
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'specialty', 'modelProfile', 'systemPrompt', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['efficiencyNote', 'tasksCompleted', 'revenueAttributed', 'status', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(agentId) && isOwnerResource();
+    }
+
+    // 3. Inter-agent communication feed
+    match /messages/{messageId} {
+      allow get: if isValidId(messageId) && isOwnerResource();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && incoming().keys().hasAll(['ownerId', 'fromAgentId', 'fromAgentName', 'toAgentId', 'toAgentName', 'channel', 'content', 'messageType', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'fromAgentId', 'fromAgentName', 'toAgentId', 'toAgentName', 'channel', 'content', 'messageType', 'status', 'createdAt'])
+        && isValidSwarmMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidSwarmMessage(incoming())
+        && isOwnerResource()
+        && existing().status == 'open'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isVerifiedUser() && isValidId(messageId) && isOwnerResource();
+    }
+
+    // 4. CRM Leads & Sales Pipeline
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isOwnerResource();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(leadId)
+        && incoming().keys().hasAll(['ownerId', 'companyName', 'contactName', 'industry', 'serviceType', 'dealValue', 'stage', 'assignedAgentId', 'outreachDraft', 'notes', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'companyName', 'contactName', 'industry', 'serviceType', 'dealValue', 'stage', 'assignedAgentId', 'outreachDraft', 'notes', 'createdAt', 'updatedAt'])
+        && isValidCrmLead(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(leadId)
+        && isValidCrmLead(incoming())
+        && isOwnerResource()
+        && existing().stage != 'won'
+        && existing().stage != 'lost'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['outreachDraft', 'notes', 'stage', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'contactName', 'industry', 'serviceType', 'dealValue', 'assignedAgentId', 'notes', 'outreachDraft', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(leadId) && isOwnerResource();
+    }
+
+    // 5. Content Rewards & Clipping Campaigns
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && isOwnerResource();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(campaignId)
+        && incoming().keys().hasAll(['ownerId', 'creatorName', 'platform', 'title', 'cpmRate', 'views', 'estimatedPayout', 'status', 'hookScript', 'assignedAgentId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'creatorName', 'platform', 'title', 'cpmRate', 'views', 'estimatedPayout', 'status', 'hookScript', 'assignedAgentId', 'createdAt', 'updatedAt'])
+        && isValidContentCampaign(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(campaignId)
+        && isValidContentCampaign(incoming())
+        && isOwnerResource()
+        && existing().status != 'completed'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['views', 'estimatedPayout', 'status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['creatorName', 'platform', 'title', 'cpmRate', 'views', 'estimatedPayout', 'hookScript', 'assignedAgentId', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(campaignId) && isOwnerResource();
+    }
+
+    // 6. Immutable Revenue Ledger
+    match /revenue/{entryId} {
+      allow get: if isValidId(entryId) && isOwnerResource();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && incoming().keys().hasAll(['ownerId', 'source', 'category', 'amount', 'description', 'relatedId', 'recordedDate', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'source', 'category', 'amount', 'description', 'relatedId', 'recordedDate', 'createdAt'])
+        && isValidRevenueEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(entryId) && isOwnerResource();
+    }
+
+    // 7. Sentinel Supervisor Audit Logs
+    match /audits/{auditId} {
+      allow get: if isValidId(auditId) && isOwnerResource();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(auditId)
+        && incoming().keys().hasAll(['ownerId', 'summary', 'efficiencyRating', 'alertsCount', 'recommendations', 'dailyRevenueSnapshot', 'targetSnapshot', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'summary', 'efficiencyRating', 'alertsCount', 'recommendations', 'dailyRevenueSnapshot', 'targetSnapshot', 'createdAt'])
+        && isValidSupervisorAudit(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(auditId) && isOwnerResource();
+    }
+
+    // 8. SHIRVEX Autonomous AI Company Workspace (owner-only cloud sync)
+    match /shirvex_companies/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && incoming().keys().hasAll(['ownerId', 'stateJson', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'stateJson', 'updatedAt'])
+        && incoming().ownerId == request.auth.uid
+        && isValidString(incoming().stateJson, 2, 900000)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && incoming().keys().hasAll(['ownerId', 'stateJson', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'stateJson', 'updatedAt'])
+        && incoming().ownerId == existing().ownerId
+        && isValidString(incoming().stateJson, 2, 900000)
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}
